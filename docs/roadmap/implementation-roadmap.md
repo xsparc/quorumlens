@@ -10,16 +10,17 @@ automated checks, and independent review of the final candidate.
 
 | Stage | Observed state |
 | --- | --- |
-| Dependency combination | Rust 1.97.1, OpenRaft 0.9.25 and Turmoil 0.7.2 exercised on Windows |
+| Dependency combination | Rust 1.97.1, OpenRaft 0.9.25 and Turmoil 0.7.2 exercised on Windows and hosted Linux |
 | Durable service | Fixed three-node put/get, persisted identity, bounded WAL and native recovery implemented |
 | Fault investigation | Faulty/correct disk-model comparison and bounded Rust history checker implemented |
 | Failure tests | Native leader kill, full-cluster hard kill/restart, and seeded network partition/healing passed |
-| Review handoff | Source review fixes validated; final commit review and hosted CI observation pending |
+| Review handoff | Commit `63a6cd5` independently reviewed; hosted Linux and Windows CI passed; private draft PR #1 opened |
 
 The [validation record](../governance/verification-and-validation.md) identifies
-the tested source snapshot and its limits. QL001 remains in progress until the
-final commit-specific review is recorded. The repository and draft PR remain
-private for initial review; no release or deployment is part of this milestone.
+the tested source snapshot and its limits. QL001's implementation and draft
+handoff are complete in [draft PR #1](https://github.com/xsparc/quorumlens/pull/1).
+The repository remains private for review. Merge, release, deployment, and public
+promotion remain separate decisions.
 
 ## Deferred
 

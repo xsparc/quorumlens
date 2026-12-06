@@ -73,7 +73,7 @@ risk_refs = ["docs/security/threat-model.md"]
 [[work_items]]
 id = "QL001-REPLICATED-MVP"
 title = "Implement the local replicated storage MVP and prepare its draft review"
-status = "in-progress"
+status = "closed"
 requirement_ids = ["REQ-DURABLE-STORAGE", "REQ-FIXED-CLUSTER", "REQ-FAILURE-INVESTIGATION", "REQ-BOUNDED-INPUT"]
 roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-07-quorumlens-mvp"

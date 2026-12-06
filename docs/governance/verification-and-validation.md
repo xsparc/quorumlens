@@ -42,8 +42,9 @@ code. A dependency advisory scan is an additional check, not implied by tests.
 ## Observed results
 
 Validation date: 2026-12-07. Executed platform: Windows x86-64 with Rust 1.97.1.
-The implementation candidate follows baseline `d13a2fd`; final commit review
-is pending. Its source/test/toolchain snapshot SHA-256 is
+The implementation commit is `63a6cd50f178da039ec5f3878fa2392338806ff1`, following
+baseline `d13a2fd`. Independent review approved this exact commit for private
+draft review. Its source/test/toolchain snapshot SHA-256 is
 `e4b8dca62ad57d4d966920417174531200980ae1546252756a3dbb6975c3c869`.
 
 This digest covers `.cargo/config.toml`, `Cargo.toml`, `Cargo.lock`,
@@ -79,13 +80,21 @@ Independent source review covered storage, service, transport, history checking,
 the demo, and HTML generation. It identified three issues subsequently corrected:
 native restarts rejected `node.json`; membership validation did not enforce the
 fixed voter configuration; and completed task records lacked a hard cap. The
-updated source was reviewed and the tests above ran after those fixes. Final
-commit-specific review remains required before closing QL001.
+updated source was reviewed and the tests above ran after those fixes. The
+commit-specific review found no unresolved blocking issue within the documented
+experimental scope.
+
+[Draft PR #1](https://github.com/xsparc/quorumlens/pull/1) contains the implementation.
+[Hosted CI run 47662053590](https://github.com/xsparc/quorumlens/actions/runs/47662053590)
+passed both `ubuntu-latest` and `windows-latest` jobs for that implementation
+commit, including native tests, process-crash recovery, simulated partition
+tests, both lint modes, and governance checks. Documentation closeout preserves
+the tested source digest. The CI trigger now runs on pull requests and main
+pushes to avoid duplicate feature-branch and pull-request jobs.
 
 The generated JSON was inspected and HTML escaping/CSP source tests passed.
 Browser rendering was not visually verified: the available browser surface
 prohibited the local `file://` preview. No screenshot or visual pass is claimed.
-Linux and Windows hosted CI are configured but have not yet been observed.
 No benchmark or physical power-loss validation was performed.
 
 ## Evidence boundaries
@@ -98,4 +107,5 @@ No benchmark or physical power-loss validation was performed.
   It is not a proof for every execution. Pending writes may have taken effect.
 - A dependency lockfile fixes resolution; it does not constitute a vulnerability
   scan. Record the actual advisory check separately.
-- Hosted CI remains unobserved until its final candidate runs are inspected.
+- Hosted results above apply to the linked run and its exact implementation
+  commit. Later source changes require new affected verification.
