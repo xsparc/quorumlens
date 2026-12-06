@@ -1,0 +1,4 @@
+[build]
+# Turmoil uses Tokio's seeded scheduler when this cfg is present. Builds without
+# it must not claim deterministic simulation scheduling.
+rustflags = ["--cfg", "tokio_unstable"]

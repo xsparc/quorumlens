@@ -1,6 +1,7 @@
 /target/
 /.quorumlens/
 /demo-output/
+/data/
 /spike/
 /.local/
 __pycache__/

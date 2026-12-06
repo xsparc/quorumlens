@@ -1,0 +1,11 @@
+//! Experimental replicated storage with explicit durability boundaries.
+pub mod demo;
+pub mod history;
+pub mod network;
+pub mod report;
+pub mod service;
+pub mod storage;
+pub mod types;
+
+#[cfg(feature = "simulation")]
+pub mod runtime;

@@ -1,0 +1,172 @@
+use std::collections::BTreeMap;
+use std::net::SocketAddr;
+use std::path::PathBuf;
+
+use clap::{Parser, Subcommand};
+use quorumlens::network::{request, WireRequest, WireResponse};
+use quorumlens::service::{start_node, NodeConfig};
+use quorumlens::types::Node;
+
+#[derive(Parser)]
+#[command(
+    version,
+    about = "Experimental replicated storage and crash-recovery investigations"
+)]
+struct Cli {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(Subcommand)]
+enum Command {
+    /// Start one trusted loopback node. Membership is fixed to node IDs 1, 2, 3.
+    Node {
+        #[arg(long)]
+        id: u64,
+        #[arg(long)]
+        listen: SocketAddr,
+        #[arg(long)]
+        data_dir: PathBuf,
+        /// Repeat exactly three times: --peer 1=127.0.0.1:7401
+        #[arg(long = "peer", required = true)]
+        peers: Vec<String>,
+    },
+    /// Initialize the configured cluster once, through one node.
+    Init {
+        #[arg(long)]
+        address: SocketAddr,
+    },
+    /// Store a value. A timeout or write_unknown response does not prove absence.
+    Put {
+        #[arg(long)]
+        address: SocketAddr,
+        key: String,
+        value: String,
+    },
+    /// Read through the current leader with a quorum barrier.
+    Get {
+        #[arg(long)]
+        address: SocketAddr,
+        key: String,
+    },
+    Status {
+        #[arg(long)]
+        address: SocketAddr,
+    },
+    /// Run the controlled faulty/correct durability comparison and write a report.
+    Demo {
+        #[arg(long)]
+        output: PathBuf,
+    },
+    /// Check a bounded JSON operation history (exit 0 pass, 1 fail, 2 unknown).
+    Check { path: PathBuf },
+}
+
+#[tokio::main]
+async fn main() {
+    match run(Cli::parse()).await {
+        Ok(code) => std::process::exit(code),
+        Err(_) => {
+            eprintln!("quorumlens: operation failed; check arguments, node availability, and storage permissions");
+            std::process::exit(2);
+        }
+    }
+}
+
+async fn run(cli: Cli) -> anyhow::Result<i32> {
+    let response = match cli.command {
+        Command::Demo { output } => {
+            quorumlens::demo::run(&output).await?;
+            println!(
+                "{}",
+                serde_json::json!({"demo":"complete","report":"report.html"})
+            );
+            return Ok(0);
+        }
+        Command::Check { path } => {
+            use std::io::Read;
+            let metadata = std::fs::symlink_metadata(&path)?;
+            if !metadata.is_file() || metadata.file_type().is_symlink() {
+                anyhow::bail!("regular_history_file_required");
+            }
+            let file = std::fs::File::open(path)?;
+            if file.metadata()?.len() > 256 * 1024 {
+                anyhow::bail!("history_too_large");
+            }
+            let mut bytes = Vec::new();
+            file.take(256 * 1024 + 1).read_to_end(&mut bytes)?;
+            if bytes.len() > 256 * 1024 {
+                anyhow::bail!("history_too_large");
+            }
+            let history = serde_json::from_slice(&bytes)?;
+            let result = quorumlens::history::check(&history, quorumlens::history::DEFAULT_BUDGET)
+                .map_err(|_| anyhow::anyhow!("invalid_history"))?;
+            println!("{}", serde_json::to_string(&result)?);
+            return Ok(match result.verdict {
+                quorumlens::history::Verdict::Pass => 0,
+                quorumlens::history::Verdict::Fail => 1,
+                quorumlens::history::Verdict::Unknown => 2,
+            });
+        }
+        Command::Node {
+            id,
+            listen,
+            data_dir,
+            peers,
+        } => {
+            let peers = parse_peers(&peers)?;
+            let node = start_node(NodeConfig {
+                id,
+                listen,
+                peers,
+                data_dir,
+            })
+            .await?;
+            println!(
+                "{}",
+                serde_json::json!({"node":id,"listening":node.addr.to_string()})
+            );
+            tokio::signal::ctrl_c().await?;
+            node.shutdown().await?;
+            return Ok(0);
+        }
+        Command::Init { address } => request(address, WireRequest::Init).await?,
+        Command::Put {
+            address,
+            key,
+            value,
+        } => request(address, WireRequest::Put { key, value }).await?,
+        Command::Get { address, key } => request(address, WireRequest::Get { key }).await?,
+        Command::Status { address } => request(address, WireRequest::Status).await?,
+    };
+    println!("{}", serde_json::to_string(&response)?);
+    Ok(if matches!(response, WireResponse::Error { .. }) {
+        1
+    } else {
+        0
+    })
+}
+
+fn parse_peers(peers: &[String]) -> anyhow::Result<BTreeMap<u64, Node>> {
+    let mut result = BTreeMap::new();
+    for peer in peers {
+        let (id, address) = peer
+            .split_once('=')
+            .ok_or_else(|| anyhow::anyhow!("peer_format"))?;
+        let id = id.parse()?;
+        let address: SocketAddr = address.parse()?;
+        if result
+            .insert(
+                id,
+                Node {
+                    addr: address.to_string(),
+                },
+            )
+            .is_some()
+        {
+            anyhow::bail!("duplicate_peer_id");
+        }
+    }
+    quorumlens::service::validate_members(&result)?;
+    Ok(result)
+}

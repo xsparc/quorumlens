@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "d13a2fd",
+  "scanned_at": "2026-12-07",
+  "coverage": [
+    "replicated storage architecture",
+    "distributed fault-testing alternatives",
+    "history consistency checking",
+    "dependency and reproducibility boundaries"
+  ],
+  "findings": [
+    {
+      "finding": "OpenRaft leaves storage and transport integration to the application, providing substantive persistence and recovery work within a bounded service.",
+      "source_event_date": null,
+      "citations": ["https://docs.rs/openraft/latest/openraft/docs/getting_started/index.html"],
+      "confidence": "high for architecture; exact version integration requires verification",
+      "relevance": "Directly supports the fixed-node store",
+      "direction_alignment": "Focuses on durability semantics and consensus integration",
+      "opportunity_or_risk": "Incorrect storage completion can undermine consensus guarantees",
+      "engineering_cost": "high",
+      "disposition": "adopt",
+      "roadmap_delta": "Implement a pinned storage and transport integration with restart tests",
+      "verification_needed": "Verify exact dependency APIs, storage contract, failure paths, and native restart behavior"
+    },
+    {
+      "finding": "Turmoil and Maelstrom already provide distributed fault testing; Porcupine provides history checking and visualization.",
+      "source_event_date": null,
+      "citations": [
+        "https://docs.rs/turmoil/0.7.2/turmoil/",
+        "https://github.com/jepsen-io/maelstrom",
+        "https://github.com/anishathalye/porcupine"
+      ],
+      "confidence": "high",
+      "relevance": "Constrains implementation scope and differentiation",
+      "direction_alignment": "Reuse foundations and explain failures in the implemented service",
+      "opportunity_or_risk": "A generic new simulator would duplicate existing tools; uncontrolled entropy would weaken replay claims",
+      "engineering_cost": "medium for integration, high for a replacement framework",
+      "disposition": "adopt",
+      "roadmap_delta": "Start with fixed failure scripts and an independent bounded history specification; defer minimization",
+      "verification_needed": "Prove repeated-run behavior under named builds; check positive, invalid, concurrent and pending histories"
+    }
+  ],
+  "overall_recommendation": "Build a small experimental three-node store with an executable faulty-versus-correct durability incident. Keep physical durability and exhaustive correctness claims outside the MVP.",
+  "evidence_gaps": [
+    "This direction record is advisory research, not runtime verification",
+    "Source event dates are unspecified; references were observed on the scan date",
+    "Exact library compatibility and security results require implementation-stage checks",
+    "No physical power-loss or production workload evidence is available"
+  ]
+}

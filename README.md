@@ -3,8 +3,86 @@
 Experimental Rust replicated key-value storage with durable logging and
 reproducible crash-recovery investigations.
 
-The initial implementation is under development. The first milestone is a fixed
-three-node service with put/get, durable log recovery, and an executable
-comparison of faulty and correct persistence boundaries.
+Run three Raft nodes, acknowledge a write, discard unflushed state, and inspect
+the result. The included experiment demonstrates why reporting persistence too
+early can lose an acknowledged value. The corrected adapter preserves it under
+the same modeled fault.
 
-Licensed under MIT. See LICENSE.
+## Try the investigation
+
+Install the Rust toolchain declared in `rust-toolchain.toml`, then run:
+
+```sh
+cargo run --locked -- demo --output demo-output
+```
+
+Open `demo-output/report.html`. The report compares two actual OpenRaft clusters
+using the same service, WAL encoding, and recovery logic. The disks are modeled:
+the deliberately faulty adapter reports a flush without retaining the bytes.
+No provider account, GPU, cloud service, or production data is needed.
+
+The output directory must be new. The command returns success only when the
+faulty adapter produces a rejected history and the correct adapter produces a
+consistent one. It also writes JSON histories for independent inspection:
+
+```sh
+cargo run --locked -- check demo-output/correct-history.json
+cargo run --locked -- check demo-output/faulty-history.json
+```
+
+The checker returns exit `0` for a consistent history, `1` for a violation, and
+`2` for invalid input or an exhausted analysis budget. The second command above
+is expected to return `1`.
+
+## The service
+
+The native `node` command runs a persistent service with fixed node IDs 1, 2, 3.
+It supports `put`, linearizable `get`, `status`, and one-time `init`. Reads use
+a quorum barrier; unavailable quorums return an error. A timed-out write can
+still commit, so callers must preserve its unknown outcome.
+
+See [running a native cluster](docs/operations.md) for complete commands.
+
+| Component | Behavior |
+| --- | --- |
+| Consensus | OpenRaft 0.9.25; three fixed voters |
+| Storage | Checksummed, bounded WAL; flush before reporting persistence; restart recovery |
+| Transport | Versioned, length-prefixed JSON over loopback TCP; bounded frames and deadlines |
+| Crash experiment | Real service and storage state transitions with an explicit volatile/durable disk model |
+| History checking | Independent bounded sequential key-value specification; unknown writes may take effect |
+| Report | Standalone HTML and JSON, escaped observations, no remote assets |
+
+This is an experimental local system for trusted peers. It has no client or
+peer authentication. Local processes can send protocol messages. Use synthetic
+data in a disposable directory; see [security](SECURITY.md).
+
+Native disk flushes, process restarts, and modeled loss of volatile bytes are
+different evidence. The demo does not validate physical power-loss behavior.
+Its steps and outcomes are repeatable; native election timings are not promised
+to be identical. A passing finite history is not a proof of all executions.
+
+## Development
+
+```sh
+cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked
+cargo test --locked --features simulation
+python scripts/test_governance.py
+python scripts/check_governance.py --strict --as-of today
+```
+
+The simulation feature selects virtual networking for tests; run the ordinary
+CLI without it. Dependencies are locked. The initial supported toolchain and
+CI targets are documented in [contributing](CONTRIBUTING.md).
+
+Read the [architecture](docs/architecture/overview.md),
+[design decision](docs/architecture/decisions/0001-bounded-replicated-store.md),
+[roadmap](docs/roadmap/implementation-roadmap.md), and
+[observed validation](docs/governance/verification-and-validation.md).
+Snapshots/compaction, changing membership, transactions, sharding, and automated
+failure minimization are outside the initial milestone.
+
+MIT licensed. OpenRaft and Turmoil supply consensus and simulation foundations;
+their licenses remain applicable. The bounded reference checker is implemented
+locally; Porcupine and Maelstrom informed the research but are not dependencies.
