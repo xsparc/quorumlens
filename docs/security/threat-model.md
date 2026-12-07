@@ -16,6 +16,7 @@ Run it under an unprivileged account in an operator-controlled directory.
 | Two processes mutate one store | Exclusive ownership or refusal of concurrent opens | Native double-open test |
 | Malformed or oversized messages | Reject bounded frames before large allocations; validate node and operation fields | Negative protocol tests |
 | Resource exhaustion | Bound retained log, values, concurrent work, deadlines, histories and search budget | Limit and exhaustion fixtures |
+| Misleading reduced incident | Preserve all operations on the selected key; recheck projections; share the total search budget | Isolation preservation, budget and CLI fixtures |
 | Stale or ambiguous operations | Use consistent reads; preserve timeout ambiguity | Partition and pending-operation histories |
 | Untrusted incident content | Escape rendered values and labels; load no remote scripts/assets | Report injection fixtures and offline demo inspection |
 | Dependency or build compromise | Review direct dependencies; lock versions; run CI with read-only token and no persisted credentials | Lockfile, advisory check, pinned CI action revisions |

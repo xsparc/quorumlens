@@ -60,6 +60,8 @@ enum Command {
     },
     /// Check a bounded JSON operation history (exit 0 pass, 1 fail, 2 unknown).
     Check { path: PathBuf },
+    /// Isolate a failing whole-key history as JSON (same exit codes as check).
+    Isolate { path: PathBuf },
 }
 
 #[tokio::main]
@@ -83,7 +85,12 @@ async fn run(cli: Cli) -> anyhow::Result<i32> {
             );
             return Ok(0);
         }
-        Command::Check { path } => {
+        Command::Check { .. } | Command::Isolate { .. } => {
+            let (path, isolate) = match cli.command {
+                Command::Check { path } => (path, false),
+                Command::Isolate { path } => (path, true),
+                _ => unreachable!(),
+            };
             use std::io::Read;
             let metadata = std::fs::symlink_metadata(&path)?;
             if !metadata.is_file() || metadata.file_type().is_symlink() {
@@ -99,6 +106,17 @@ async fn run(cli: Cli) -> anyhow::Result<i32> {
                 anyhow::bail!("history_too_large");
             }
             let history = serde_json::from_slice(&bytes)?;
+            if isolate {
+                let result =
+                    quorumlens::isolation::isolate(&history, quorumlens::history::DEFAULT_BUDGET)
+                        .map_err(|_| anyhow::anyhow!("invalid_history"))?;
+                println!("{}", serde_json::to_string(&result)?);
+                return Ok(match result.original.verdict {
+                    quorumlens::history::Verdict::Pass => 0,
+                    quorumlens::history::Verdict::Fail => 1,
+                    quorumlens::history::Verdict::Unknown => 2,
+                });
+            }
             let result = quorumlens::history::check(&history, quorumlens::history::DEFAULT_BUDGET)
                 .map_err(|_| anyhow::anyhow!("invalid_history"))?;
             println!("{}", serde_json::to_string(&result)?);

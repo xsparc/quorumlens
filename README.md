@@ -13,6 +13,8 @@ the same modeled fault.
 Install the Rust toolchain declared in `rust-toolchain.toml`, then run:
 
 ```sh
+git clone https://github.com/xsparc/quorumlens.git
+cd quorumlens
 cargo run --locked -- demo --output demo-output
 ```
 
@@ -33,6 +35,28 @@ cargo run --locked -- check demo-output/faulty-history.json
 The checker returns exit `0` for a consistent history, `1` for a violation, and
 `2` for invalid input or an exhausted analysis budget. The second command above
 is expected to return `1`.
+
+## Isolate a failing key
+
+```sh
+cargo run --locked -- isolate demo-output/faulty-history.json
+cargo run --locked -- isolate examples/isolation-history.json
+```
+
+The synthetic example reduces four operations on two keys to the two operations
+on `lost`, whose acknowledged write disappeared. Both commands return 1.
+Each prints JSON containing the original check, an optional `isolated_history`,
+its independent check, and total explored states. The exit code describes the
+original history using the same 0/1/2 convention as `check`; this example returns 1.
+Save the `isolated_history` object as JSON to inspect it with `check`.
+
+Isolation removes unrelated keys while preserving every operation on the selected
+key, including ambiguous writes. It chooses the first proven failing key in
+lexical order and shares one 100,000-state budget across all searches. A null
+projection means no key was isolated; consult the original verdict and reason.
+This is not operation minimization or a replay. The demo already uses one key,
+so its history is returned unchanged. Use synthetic histories: output contains
+their original keys and values.
 
 ## The service
 

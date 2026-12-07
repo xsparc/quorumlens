@@ -97,6 +97,34 @@ Browser rendering was not visually verified: the available browser surface
 prohibited the local `file://` preview. No screenshot or visual pass is claimed.
 No benchmark or physical power-loss validation was performed.
 
+## QL002: whole-key failure isolation
+
+Validated on Windows x86-64 with Rust 1.97.1 on 2026-12-07, based on merged
+main `94c774e`. Source/test/toolchain snapshot SHA-256, using the method above:
+`950d57b83768d8b6d0d250e97765333b774c8f780bb9c8342345b76edf056706`.
+The QL001 digest and results above remain historical evidence for that milestone.
+
+- Seven new regression tests passed: whole-key preservation, passing-history
+  safety, pending/rejected preservation, shared-budget exhaustion, deterministic
+  selection/single-key reuse, malformed input/budget validation, and CLI round-trip.
+- `cargo fmt --check`, native and simulation clippy with `-D warnings`, and both
+  complete Rust suites passed: 31 native tests and 29 simulation-build tests.
+- Native process regression passed leader kill, full restart, retained values,
+  and identity rejection. The demo passed; `check` returned 0 for correct and
+  1 for faulty persistence. `isolate` returned 1 for the faulty demo history.
+- `isolate examples/isolation-history.json` returned the two `lost` operations
+  from the four-operation fixture, with a failing projection and 8 total explored
+  states. Single-key demo isolation retained its original two operations.
+- Five governance checker tests, static structure and dated strict governance
+  passed without findings. Source review covered projection preservation,
+  budget accounting, input bounds, JSON output, and exit semantics.
+
+The compiler emitted filesystem cache hard-link fallback warnings; compilation
+and lint completed successfully. No dependency changed and no new advisory scan
+was run. Hosted Linux/Windows validation belongs to the resulting PR's CI run;
+local results do not claim hosted execution. No workload replay, operation-level
+minimality, physical power-loss testing, or additional fault coverage is claimed.
+
 ## Evidence boundaries
 
 - A model crash drops the volatile state explicitly named by the simulator.

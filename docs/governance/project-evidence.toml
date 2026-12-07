@@ -71,6 +71,28 @@ validation_refs = ["docs/governance/verification-and-validation.md"]
 risk_refs = ["docs/security/threat-model.md"]
 
 [[work_items]]
+id = "QL002-FAILURE-ISOLATION"
+title = "Isolate a failing key under one analysis budget"
+status = "verified"
+requirement_ids = ["REQ-FAILURE-ISOLATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-07-next-milestone-draft-pr"
+acceptance_refs = ["docs/architecture/decisions/0002-whole-key-failure-isolation.md"]
+evidence_refs = ["tests/isolation.rs", "tests/isolation_cli.rs"]
+
+[[requirements]]
+id = "REQ-FAILURE-ISOLATION"
+statement = "Return only a checked failing whole-key projection while preserving its operations and bounding total search effort."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0002-whole-key-failure-isolation.md"]
+implementation_refs = ["src/isolation.rs", "src/main.rs"]
+verification_refs = ["tests/isolation.rs", "tests/isolation_cli.rs"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+risk_refs = ["docs/security/threat-model.md"]
+
+[[work_items]]
 id = "QL001-REPLICATED-MVP"
 title = "Implement the local replicated storage MVP and prepare its draft review"
 status = "closed"
@@ -79,6 +101,16 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-07-quorumlens-mvp"
 acceptance_refs = ["docs/governance/verification-and-validation.md"]
 evidence_refs = ["docs/governance/verification-and-validation.md", "tests/storage.rs", "tests/service.rs", "tests/simulation.rs", "scripts/test_cli.py"]
+
+[[research_decisions]]
+id = "RESEARCH-KEY-ISOLATION"
+finding = "Whole-key projections fit the independent single-key specification; arbitrary operation deletion can manufacture failures."
+disposition = "adopted"
+source_urls = ["https://github.com/anishathalye/porcupine"]
+observed_on = "2026-12-07"
+reviewed_on = "2026-12-07"
+review_due = "2027-01-07"
+decision_ref = "docs/architecture/decisions/0002-whole-key-failure-isolation.md"
 
 [[research_decisions]]
 id = "RESEARCH-BOUNDED-SYSTEMS"

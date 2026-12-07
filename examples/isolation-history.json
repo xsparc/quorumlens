@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "operations": [
+    {"id": 1, "call": 0, "completion": 1, "action": {"op": "put", "key": "good", "value": "v"}, "outcome": {"status": "ok", "value": null}},
+    {"id": 2, "call": 2, "completion": 3, "action": {"op": "get", "key": "good"}, "outcome": {"status": "ok", "value": "v"}},
+    {"id": 3, "call": 4, "completion": 5, "action": {"op": "put", "key": "lost", "value": "v"}, "outcome": {"status": "ok", "value": null}},
+    {"id": 4, "call": 6, "completion": 7, "action": {"op": "get", "key": "lost"}, "outcome": {"status": "ok", "value": null}}
+  ]
+}
