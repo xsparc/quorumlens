@@ -83,3 +83,9 @@ See [observed validation](../governance/verification-and-validation.md).
 operations on the selected key and returns only a checked failing projection.
 Original and projection searches share the existing state budget. See
 [ADR 0002](decisions/0002-whole-key-failure-isolation.md) for the contract and limits.
+
+## Export a directly checkable failing history
+
+Add optional `isolate PATH --output HISTORY` to export only an already-proven failing whole-key projection. Serialize within the existing 256 KiB input bound, create the destination exclusively, flush it, and preserve the existing stdout record and verdict exit codes.
+
+See `docs/architecture/decisions/0003-isolation-export.md` for the evidence boundary.

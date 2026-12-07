@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "2f9a140872aec45b6604a40f8bb3b31456de4b48",
+  "scanned_at": "2026-12-08",
+  "coverage": [
+    "focused next-milestone handoff and current GitHub PRs",
+    "existing offline producer/consumer contracts",
+    "primary specification and input/publication boundaries"
+  ],
+  "findings": [
+    {
+      "finding": "Recheck a proven failing projection directly without manually extracting nested JSON.",
+      "source_event_date": null,
+      "citations": [
+        "https://doc.rust-lang.org/std/fs/struct.OpenOptions.html#method.create_new"
+      ],
+      "confidence": "high for the documented contract; demand is the saved handoff and maintainer request",
+      "relevance": "Add optional `isolate PATH --output HISTORY` to export only an already-proven failing whole-key projection. Serialize within the existing 256 KiB input bound, create the destination exclusively, flush it, and preserve the existing stdout record and verdict exit codes.",
+      "direction_alignment": "extends the existing offline boundary",
+      "opportunity_or_risk": "The export contains original keys, values and operation IDs: review it before sharing. It does not minimize individual operations, replay a workload, authenticate a history, or prove physical durability. New Unix files request mode 0600; Windows uses directory ACLs. A write/flush failure can leave a partial new file; remove it only after inspecting the failure, then retry to a new destination.",
+      "engineering_cost": "bounded CLI/reader, regression tests and documentation; no dependency change",
+      "disposition": "adopt",
+      "roadmap_delta": "QL003-ISOLATION-EXPORT",
+      "verification_needed": "Rechecking the exported file must fail under the same specification. Preserve every operation of the selected key, including pending writes. Existing destinations, source paths and directories are never overwritten. Passing or invalid inputs create no file; unavailable destinations emit no success record."
+    }
+  ],
+  "overall_recommendation": "Add optional `isolate PATH --output HISTORY` to export only an already-proven failing whole-key projection. Serialize within the existing 256 KiB input bound, create the destination exclusively, flush it, and preserve the existing stdout record and verdict exit codes.",
+  "evidence_gaps": [
+    "No independent reviewer result is claimed.",
+    "No new dependency advisory scan or physical-target validation was performed."
+  ]
+}

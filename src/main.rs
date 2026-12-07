@@ -61,7 +61,12 @@ enum Command {
     /// Check a bounded JSON operation history (exit 0 pass, 1 fail, 2 unknown).
     Check { path: PathBuf },
     /// Isolate a failing whole-key history as JSON (same exit codes as check).
-    Isolate { path: PathBuf },
+    Isolate {
+        path: PathBuf,
+        /// Exclusively write a proven failing projection as a directly checkable history.
+        #[arg(long)]
+        output: Option<PathBuf>,
+    },
 }
 
 #[tokio::main]
@@ -86,9 +91,9 @@ async fn run(cli: Cli) -> anyhow::Result<i32> {
             return Ok(0);
         }
         Command::Check { .. } | Command::Isolate { .. } => {
-            let (path, isolate) = match cli.command {
-                Command::Check { path } => (path, false),
-                Command::Isolate { path } => (path, true),
+            let (path, isolate, output) = match cli.command {
+                Command::Check { path } => (path, false, None),
+                Command::Isolate { path, output } => (path, true, output),
                 _ => unreachable!(),
             };
             use std::io::Read;
@@ -110,6 +115,9 @@ async fn run(cli: Cli) -> anyhow::Result<i32> {
                 let result =
                     quorumlens::isolation::isolate(&history, quorumlens::history::DEFAULT_BUDGET)
                         .map_err(|_| anyhow::anyhow!("invalid_history"))?;
+                if let (Some(path), Some(projection)) = (output, &result.isolated_history) {
+                    write_history_new(&path, projection)?;
+                }
                 println!("{}", serde_json::to_string(&result)?);
                 return Ok(match result.original.verdict {
                     quorumlens::history::Verdict::Pass => 0,
@@ -163,6 +171,29 @@ async fn run(cli: Cli) -> anyhow::Result<i32> {
     } else {
         0
     })
+}
+
+fn write_history_new(
+    path: &std::path::Path,
+    history: &quorumlens::history::History,
+) -> anyhow::Result<()> {
+    use std::io::Write;
+    let mut bytes = serde_json::to_vec(history)?;
+    bytes.push(b'\n');
+    if bytes.len() > 256 * 1024 {
+        anyhow::bail!("history_too_large");
+    }
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    let mut file = options.open(path)?;
+    file.write_all(&bytes)?;
+    file.sync_all()?;
+    Ok(())
 }
 
 fn parse_peers(peers: &[String]) -> anyhow::Result<BTreeMap<u64, Node>> {
