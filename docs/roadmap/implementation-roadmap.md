@@ -41,3 +41,11 @@ service's exposed scope.
 
 Track replacement of OpenRaft's unmaintained transitive chrono dependency before
 promoting beyond trusted local use. See the [threat model](../security/threat-model.md).
+
+## QL003-ISOLATION-EXPORT: Export a directly checkable failing history
+
+Add optional `isolate PATH --output HISTORY` to export only an already-proven failing whole-key projection. Serialize within the existing 256 KiB input bound, create the destination exclusively, flush it, and preserve the existing stdout record and verdict exit codes.
+
+Acceptance: Rechecking the exported file must fail under the same specification. Preserve every operation of the selected key, including pending writes. Existing destinations, source paths and directories are never overwritten. Passing or invalid inputs create no file; unavailable destinations emit no success record.
+
+Design: `docs/architecture/decisions/0003-isolation-export.md`. Evidence: `docs/governance/isolation-export-validation.md`.

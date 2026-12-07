@@ -31,3 +31,9 @@ The planned external checker was replaced by a bounded Rust reference checker;
 the [ADR](../architecture/decisions/0001-bounded-replicated-store.md) records the
 toolchain reason, input limits and narrower specification. Porcupine and Maelstrom
 remain research references, not runtime dependencies.
+
+## 2026-12-08: Export a directly checkable failing history
+
+QL003-ISOLATION-EXPORT extends the offline workflow. Design: `docs/architecture/decisions/0003-isolation-export.md`.
+Observed checks and limits: `docs/governance/isolation-export-validation.md`.
+Draft review remains pending; historical evidence is unchanged.

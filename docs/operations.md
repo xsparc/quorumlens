@@ -66,3 +66,10 @@ operations and their outcomes. It does not prove liveness or authenticate the
 history. A successful put is recorded as an acknowledgement with a null result;
 the service's returned previous value is outside this checker's specification.
 `report.json` includes the model and the fixed scenario steps.
+
+## Exporting an isolated history
+
+Use `quorumlens isolate history.json --output isolated.json`, then
+`quorumlens check isolated.json`. Both return 1 for a proven violation.
+See [isolation export](isolation-export.md) for no-overwrite behavior,
+no-projection handling and sharing limits.
