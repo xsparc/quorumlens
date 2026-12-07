@@ -9,6 +9,7 @@ operational authority or replace architecture, roadmap, code, or tests.
 | ADR 0001 | REQ-FIXED-CLUSTER | Fixed three-node put/get service |
 | ADR 0001 | REQ-FAILURE-INVESTIGATION | Explain a deliberately faulty durability boundary |
 | ADR 0001 | REQ-BOUNDED-INPUT | Bound protocol, storage, and analysis work |
+| [ADR 0002](../architecture/decisions/0002-whole-key-failure-isolation.md) | REQ-FAILURE-ISOLATION | Preserve whole-key semantics and bound total analysis effort |
 
 The [registry](project-evidence.toml) follows the OpenSteward v1 record structure.
 The project-local checker validates record types, references, status transitions,
@@ -23,8 +24,8 @@ The initial implementation satisfies the four requirements under its documented
 trusted-local and modeled-fault scope. Source review fixes, Windows checks,
 independent review of `63a6cd5`, and successful hosted Linux/Windows execution are
 recorded there. QL001 closes with [private draft PR #1](https://github.com/xsparc/quorumlens/pull/1).
-The draft remains open for maintainer review; closure does not authorize merge
-or production use.
+PR #1 was subsequently squash-merged as `94c774e` and the repository made public
+by the maintainer. These events do not establish production readiness.
 
 The planned external checker was replaced by a bounded Rust reference checker;
 the [ADR](../architecture/decisions/0001-bounded-replicated-store.md) records the

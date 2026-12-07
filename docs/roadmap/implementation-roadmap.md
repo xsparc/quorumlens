@@ -19,8 +19,17 @@ automated checks, and independent review of the final candidate.
 The [validation record](../governance/verification-and-validation.md) identifies
 the tested source snapshot and its limits. QL001's implementation and draft
 handoff are complete in [draft PR #1](https://github.com/xsparc/quorumlens/pull/1).
-The repository remains private for review. Merge, release, deployment, and public
-promotion remain separate decisions.
+PR #1 was squash-merged as `94c774e`, and the maintainer made the repository public.
+
+## QL002: bounded failure isolation
+
+Add `isolate PATH` to extract a proven failing whole-key history from an admitted
+history. Preserve all same-key operations and their ambiguous outcomes, share
+one search budget, and emit JSON that can be rechecked. Acceptance and design
+are in [ADR 0002](../architecture/decisions/0002-whole-key-failure-isolation.md).
+Validation is recorded in the [validation record](../governance/verification-and-validation.md).
+Storage protocol changes, arbitrary operation minimization and workload replay
+remain outside this milestone.
 
 ## Deferred
 

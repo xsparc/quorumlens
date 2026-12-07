@@ -13,6 +13,7 @@ combination. Cargo.lock fixes the complete dependency resolution.
 | `src/storage.rs` | Exclusive store ownership, checksummed WAL, flush and recovery |
 | `src/runtime.rs` | Seed propagation for OpenRaft tasks in simulation builds |
 | `src/history.rs` | Independent bounded sequential key-value specification |
+| `src/isolation.rs` | Whole-key failure isolation with a shared search budget |
 | `src/demo.rs` | Real three-node service using explicit volatile/durable disk images |
 | `src/report.rs` | Escaped standalone HTML and JSON observations |
 
@@ -77,3 +78,8 @@ Turmoil tests seeded virtual networking, partition failover and healing. The
 repeated-seed assertion compares normalized outcomes, not every internal event.
 Native hard-kill/restart checks are separate from modeled loss of volatile bytes.
 See [observed validation](../governance/verification-and-validation.md).
+
+`isolate` checks a history and then its whole-key projections. It preserves all
+operations on the selected key and returns only a checked failing projection.
+Original and projection searches share the existing state budget. See
+[ADR 0002](decisions/0002-whole-key-failure-isolation.md) for the contract and limits.

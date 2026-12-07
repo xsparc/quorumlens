@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "94c774e7642416a7f3bfd51fcd8588895919fe8f",
+  "scanned_at": "2026-12-07",
+  "coverage": ["history reduction semantics", "independent key partitions"],
+  "findings": [{
+    "finding": "Porcupine documents independent per-key partitions for key-value histories. Whole-key projection fits QuorumLens's single-key specification without deleting writes needed to explain retained reads.",
+    "source_event_date": null,
+    "citations": ["https://github.com/anishathalye/porcupine"],
+    "confidence": "high for single-key scope",
+    "relevance": "Provides a bounded next step in failure investigation",
+    "direction_alignment": "Explains existing failures without expanding consensus or storage behavior",
+    "opportunity_or_risk": "Arbitrary operation deletion can manufacture counterexamples; retain every operation for the selected key",
+    "engineering_cost": "small; library function, CLI, regression fixtures and documentation",
+    "disposition": "adopt",
+    "roadmap_delta": "QL002 whole-key failure isolation; defer operation minimization and replay",
+    "verification_needed": "Exact operation preservation, projection rechecking, shared budget exhaustion and CLI round-trip"
+  }],
+  "overall_recommendation": "Implement bounded whole-key isolation as the next investigation milestone under the maintainer's instruction to select and implement the next milestone.",
+  "evidence_gaps": ["No shortest-counterexample guarantee", "No cross-key transaction support", "Source event date unspecified; checked on scan date"]
+}
