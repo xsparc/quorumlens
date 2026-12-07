@@ -1,0 +1,96 @@
+schema_version = 1
+project = "quorumlens"
+
+[authority]
+source_priority = [
+  "docs/architecture/overview.md",
+  "docs/roadmap/implementation-roadmap.md",
+  "docs/architecture/decisions/",
+  "code-and-tests",
+  "supporting-documentation",
+]
+dhf_is_authoritative = false
+
+[review]
+last_reviewed = "2026-12-07"
+review_due = "2027-01-07"
+
+[[objectives]]
+id = "OBJ-EXPLAIN-DURABILITY"
+statement = "Make replicated storage persistence failures executable and understandable."
+status = "active"
+source_refs = ["docs/architecture/overview.md"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+
+[[requirements]]
+id = "REQ-DURABLE-STORAGE"
+statement = "Persist consensus state before durability acknowledgement and reconstruct it safely after restart."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0001-bounded-replicated-store.md"]
+implementation_refs = ["src/storage.rs", "src/service.rs"]
+verification_refs = ["tests/storage.rs", "tests/service.rs", "scripts/test_cli.py"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+risk_refs = ["docs/security/threat-model.md"]
+
+[[requirements]]
+id = "REQ-FIXED-CLUSTER"
+statement = "Serve put and linearizable get across three fixed local nodes with explicit unavailable outcomes."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0001-bounded-replicated-store.md"]
+implementation_refs = ["src/service.rs", "src/network.rs", "src/runtime.rs", "src/types.rs"]
+verification_refs = ["tests/service.rs", "tests/simulation.rs", "scripts/test_cli.py"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+risk_refs = ["docs/security/threat-model.md"]
+
+[[requirements]]
+id = "REQ-FAILURE-INVESTIGATION"
+statement = "Reproduce a deliberately faulty persistence boundary and compare its invalid history with corrected behavior."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0001-bounded-replicated-store.md"]
+implementation_refs = ["src/demo.rs", "src/history.rs", "src/report.rs"]
+verification_refs = ["src/demo.rs", "src/history.rs", "src/report.rs", "tests/storage.rs"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+risk_refs = ["docs/security/threat-model.md"]
+
+[[requirements]]
+id = "REQ-BOUNDED-INPUT"
+statement = "Bound network, storage and checker input/work and preserve ambiguous outcomes."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0001-bounded-replicated-store.md"]
+implementation_refs = ["src/network.rs", "src/storage.rs", "src/history.rs", "src/main.rs", "src/service.rs"]
+verification_refs = ["src/network.rs", "src/history.rs", "tests/storage.rs", "tests/service.rs"]
+validation_refs = ["docs/governance/verification-and-validation.md"]
+risk_refs = ["docs/security/threat-model.md"]
+
+[[work_items]]
+id = "QL001-REPLICATED-MVP"
+title = "Implement the local replicated storage MVP and prepare its draft review"
+status = "closed"
+requirement_ids = ["REQ-DURABLE-STORAGE", "REQ-FIXED-CLUSTER", "REQ-FAILURE-INVESTIGATION", "REQ-BOUNDED-INPUT"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-07-quorumlens-mvp"
+acceptance_refs = ["docs/governance/verification-and-validation.md"]
+evidence_refs = ["docs/governance/verification-and-validation.md", "tests/storage.rs", "tests/service.rs", "tests/simulation.rs", "scripts/test_cli.py"]
+
+[[research_decisions]]
+id = "RESEARCH-BOUNDED-SYSTEMS"
+finding = "Consensus and failure-testing foundations already exist; focus new implementation on durable storage integration and explained failure cases."
+disposition = "adopted"
+source_urls = [
+  "https://docs.rs/openraft/latest/openraft/docs/getting_started/index.html",
+  "https://docs.rs/turmoil/0.7.2/turmoil/",
+  "https://github.com/jepsen-io/maelstrom",
+  "https://github.com/anishathalye/porcupine",
+]
+observed_on = "2026-12-07"
+reviewed_on = "2026-12-07"
+review_due = "2027-01-07"
+decision_ref = "docs/architecture/decisions/0001-bounded-replicated-store.md"

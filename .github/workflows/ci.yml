@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - name: Install Rust toolchain
+        run: rustup toolchain install 1.97.1 --profile minimal --component clippy,rustfmt
+      - name: Formatting
+        run: cargo +1.97.1 fmt --check
+      - name: Lint
+        run: cargo +1.97.1 clippy --locked --all-targets -- -D warnings
+      - name: Tests
+        run: cargo +1.97.1 test --locked
+      - name: Build native executable
+        run: cargo +1.97.1 build --locked
+      - name: Native process crash and restart
+        run: python scripts/test_cli.py
+      - name: Governance checker tests
+        run: python scripts/test_governance.py
+      - name: Simulated network tests
+        run: cargo +1.97.1 test --locked --features simulation
+      - name: Simulation lint
+        run: cargo +1.97.1 clippy --locked --all-targets --features simulation -- -D warnings
+      - name: Governance structure
+        run: python scripts/check_governance.py
+      - name: Governance freshness
+        run: python scripts/check_governance.py --strict --as-of today
