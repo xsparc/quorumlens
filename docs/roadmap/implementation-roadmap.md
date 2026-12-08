@@ -49,3 +49,7 @@ Add optional `isolate PATH --output HISTORY` to export only an already-proven fa
 Acceptance: Rechecking the exported file must fail under the same specification. Preserve every operation of the selected key, including pending writes. Existing destinations, source paths and directories are never overwritten. Passing or invalid inputs create no file; unavailable destinations emit no success record.
 
 Design: `docs/architecture/decisions/0003-isolation-export.md`. Evidence: `docs/governance/isolation-export-validation.md`.
+
+## Check the previous value returned by a write
+
+Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. See [verification](../../tests/put_results.rs).

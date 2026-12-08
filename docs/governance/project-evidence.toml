@@ -158,3 +158,13 @@ observed_on = "2026-12-08"
 reviewed_on = "2026-12-08"
 review_due = "2027-01-08"
 decision_ref = "docs/architecture/decisions/0003-isolation-export.md"
+
+[[work_items]]
+id = "QL-CHECK-PUT-RESULT"
+title = "Check the previous value returned by a write"
+status = "verified"
+requirement_ids = ["REQ-FAILURE-INVESTIGATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-08-portfolio-milestones"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/put_results.rs"]
