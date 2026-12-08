@@ -71,15 +71,15 @@ pub async fn scenario(early_ack: bool) -> Result<Scenario> {
         nodes[0].raft.initialize(peers.clone()).await?;
         let leader = ready(&nodes).await?;
         for disk in &disks { disk.set_early_ack(early_ack)?; }
-        match network::request(nodes[leader].addr, WireRequest::Put {
+        let outcome = match network::request(nodes[leader].addr, WireRequest::Put {
             key: "example".into(), value: "acknowledged".into(),
         }).await? {
-            WireResponse::Value { .. } | WireResponse::Ok => {},
+            WireResponse::Value { value } => Outcome::PutResult { previous: value },
             _ => bail!("demo write did not receive a success acknowledgement"),
-        }
+        };
         let history_put = Operation { id: 1, call: 0, completion: Some(1),
             action: Action::Put { key: "example".into(), value: "acknowledged".into() },
-            outcome: Outcome::Ok { value: None } };
+            outcome };
         stop(&mut nodes).await?;
         let pending: usize = disks.iter().map(|disk| disk.byte_counts()
             .map(|(volatile, durable)| volatile.saturating_sub(durable))).collect::<std::io::Result<Vec<_>>>()?.iter().sum();
@@ -95,7 +95,7 @@ pub async fn scenario(early_ack: bool) -> Result<Scenario> {
             WireResponse::Value { value } => value,
             _ => bail!("demo recovery read unavailable"),
         };
-        let history = History { schema_version: 1, operations: vec![history_put, Operation {
+        let history = History { schema_version: 2, operations: vec![history_put, Operation {
             id: 2, call: 2, completion: Some(3), action: Action::Get { key: "example".into() },
             outcome: Outcome::Ok { value: value.clone() },
         }] };

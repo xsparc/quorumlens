@@ -37,6 +37,11 @@ pub enum Outcome {
     Ok {
         value: Option<String>,
     },
+    /// A v2 put response that explicitly reports the value before the write.
+    PutResult {
+        #[serde(deserialize_with = "Deserialize::deserialize")]
+        previous: Option<String>,
+    },
     Unknown,
     /// Only use when the service guarantees the operation had no effect.
     Rejected,
@@ -60,7 +65,7 @@ pub struct CheckResult {
 
 impl History {
     pub fn validate(&self) -> Result<(), String> {
-        if self.schema_version != 1 {
+        if !matches!(self.schema_version, 1 | 2) {
             return Err("unsupported history schema".into());
         }
         if self.operations.len() > MAX_OPERATIONS {
@@ -84,6 +89,16 @@ impl History {
                 return Err("history key must contain 1..256 bytes".into());
             }
             match &op.outcome {
+                Outcome::PutResult { previous } => {
+                    if self.schema_version != 2 || !matches!(op.action, Action::Put { .. }) {
+                        return Err("put_result requires a version 2 put".into());
+                    }
+                    if op.completion.is_none_or(|end| end <= op.call)
+                        || previous.as_ref().is_some_and(|value| value.len() > 4096)
+                    {
+                        return Err("invalid put response or completion boundary".into());
+                    }
+                }
                 Outcome::Unknown => {
                     if !matches!(op.action, Action::Put { .. }) || op.completion.is_some() {
                         return Err("unknown requires a put without completion".into());
@@ -121,6 +136,8 @@ struct IndexedOperation {
     key: usize,
     value: Option<u16>,
     put: bool,
+    /// Some(None) requires an absent key. None places no read constraint.
+    expected: Option<Option<u16>>,
 }
 
 struct Search {
@@ -154,11 +171,15 @@ impl Search {
             }
             let op = &self.ops[i];
             let id = op.id;
+            if op
+                .expected
+                .is_some_and(|expected| state[op.key] != expected)
+            {
+                continue;
+            }
             let mut next = state.clone();
             if op.put {
                 next[op.key] = op.value;
-            } else if state[op.key] != op.value {
-                continue;
             }
             path.push(id);
             if self.visit(done | bit, &next, path) {
@@ -187,7 +208,7 @@ pub fn check(history: &History, budget: usize) -> Result<CheckResult, String> {
         .filter(|op| !matches!(op.outcome, Outcome::Rejected))
         .collect();
     let required = ops.iter().enumerate().fold(0, |mask, (i, op)| {
-        if matches!(op.outcome, Outcome::Ok { .. }) {
+        if matches!(op.outcome, Outcome::Ok { .. } | Outcome::PutResult { .. }) {
             mask | (1 << i)
         } else {
             mask
@@ -219,15 +240,22 @@ pub fn check(history: &History, budget: usize) -> Result<CheckResult, String> {
             };
             let key_count = keys.len();
             let key = *keys.entry(key).or_insert(key_count);
-            let value = value.map(|v| {
+            let mut intern = |v| {
                 let value_count = values.len() as u16;
                 *values.entry(v).or_insert(value_count)
-            });
+            };
+            let value = value.map(&mut intern);
+            let expected = match &op.outcome {
+                Outcome::PutResult { previous } => Some(previous.as_deref().map(intern)),
+                Outcome::Ok { .. } if !put => Some(value),
+                _ => None,
+            };
             IndexedOperation {
                 id: op.id,
                 key,
                 value,
                 put,
+                expected,
             }
         })
         .collect();
@@ -329,6 +357,28 @@ mod tests {
                 Verdict::Pass
             );
         }
+    }
+
+    #[test]
+    fn previous_value_constrains_pending_writes_and_concurrent_order() {
+        let mut first = put(1, 0, Some(4), "a");
+        first.outcome = Outcome::PutResult {
+            previous: Some("b".into()),
+        };
+        let mut other = put(2, 1, Some(3), "b");
+        other.outcome = Outcome::PutResult { previous: None };
+        let mut h = History {
+            schema_version: 2,
+            operations: vec![first, other],
+        };
+        let result = check(&h, DEFAULT_BUDGET).unwrap();
+        assert_eq!(result.linearization, [2, 1]);
+        h.operations[1] = put(2, 1, None, "b");
+        assert_eq!(check(&h, DEFAULT_BUDGET).unwrap().verdict, Verdict::Pass);
+        h.operations[1].call = 5;
+        assert_eq!(check(&h, DEFAULT_BUDGET).unwrap().verdict, Verdict::Fail);
+        h.schema_version = 1;
+        assert!(h.validate().is_err());
     }
     #[test]
     fn unknown_future_write_cannot_explain_past_read() {

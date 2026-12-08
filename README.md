@@ -110,3 +110,9 @@ failure minimization are outside the initial milestone.
 MIT licensed. OpenRaft and Turmoil supply consensus and simulation foundations;
 their licenses remain applicable. The bounded reference checker is implemented
 locally; Porcupine and Maelstrom informed the research but are not dependencies.
+
+## Check the previous value returned by a write
+
+Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. Explicit `null` means the key was absent. The checker compares the observed previous value with the candidate state immediately before applying the write. The crash demo records the actual put response. Pending writes stay optional, and version 1 acknowledgement-only histories keep their original interpretation.
+
+Run `quorumlens check history.json` or `quorumlens isolate history.json --output failing.json`. A `put_result` requires a completion boundary and an explicit `previous` member. An ordinary `ok` put still records an acknowledgement only.
