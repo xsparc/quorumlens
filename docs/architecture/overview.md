@@ -13,6 +13,7 @@ combination. Cargo.lock fixes the complete dependency resolution.
 | `src/storage.rs` | Exclusive store ownership, checksummed WAL, flush and recovery |
 | `src/runtime.rs` | Seed propagation for OpenRaft tasks in simulation builds |
 | `src/history.rs` | Independent bounded sequential key-value specification |
+| `src/recording.rs` | Bounded phased native workload execution and observed v2 histories |
 | `src/isolation.rs` | Whole-key failure isolation with a shared search budget |
 | `src/demo.rs` | Real three-node service using explicit volatile/durable disk images |
 | `src/report.rs` | Escaped standalone HTML and JSON observations |
@@ -93,3 +94,9 @@ See `docs/architecture/decisions/0003-isolation-export.md` for the evidence boun
 ## Check the previous value returned by a write
 
 Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. Explicit `null` means the key was absent. The checker compares the observed previous value with the candidate state immediately before applying the write. The crash demo records the actual put response. Pending writes stay optional, and version 1 acknowledgement-only histories keep their original interpretation.
+
+`record` executes an explicit phased workload once against a trusted native
+endpoint. A shared logical counter records observed call/response order; unknown
+writes retain no completion boundary. New output is reserved before any request.
+The command saves observations without running the checker or asserting initial
+state. See [ADR 0004](decisions/0004-native-workload-recording.md).
