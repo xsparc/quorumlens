@@ -63,9 +63,12 @@ event positions when recording a known response-before-invocation order.
 
 The checker is separate from the service implementation; it sees only client
 operations and their outcomes. It does not prove liveness or authenticate the
-history. A successful put is recorded as an acknowledgement with a null result;
-the service's returned previous value is outside this checker's specification.
+history. Version 1 uses acknowledgement-only puts with null results; version 2
+can retain and check the service's actual previous value in `put_result`.
 `report.json` includes the model and the fixed scenario steps.
+
+Use [native workload recording](native-recording.md) to collect version 2 client
+observations. It does not establish initial state or include unrecorded clients.
 
 ## Exporting an isolated history
 

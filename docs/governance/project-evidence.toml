@@ -12,8 +12,8 @@ source_priority = [
 dhf_is_authoritative = false
 
 [review]
-last_reviewed = "2026-12-07"
-review_due = "2027-01-07"
+last_reviewed = "2026-12-10"
+review_due = "2027-01-10"
 
 [[objectives]]
 id = "OBJ-EXPLAIN-DURABILITY"
@@ -168,3 +168,35 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-08-portfolio-milestones"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/put_results.rs"]
+
+[[requirements]]
+id = "REQ-NATIVE-RECORDING"
+statement = "Capture bounded real native client observations while preserving ambiguous writes and known event order."
+status = "implemented"
+objective_ids = ["OBJ-EXPLAIN-DURABILITY"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+design_refs = ["docs/architecture/decisions/0004-native-workload-recording.md"]
+implementation_refs = ["src/recording.rs", "src/main.rs"]
+verification_refs = ["tests/recording.rs", "tests/recording_cli.rs", "scripts/test_cli.py"]
+validation_refs = ["docs/governance/native-recording-validation.md", "docs/governance/native-recording-direction.json"]
+risk_refs = ["docs/native-recording.md", "docs/security/threat-model.md"]
+
+[[work_items]]
+id = "QL004-NATIVE-RECORDING"
+title = "Record real native workload observations for the v2 checker"
+status = "in-progress"
+requirement_ids = ["REQ-NATIVE-RECORDING"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-09-complete-portfolio-sweep"
+acceptance_refs = ["docs/architecture/decisions/0004-native-workload-recording.md"]
+evidence_refs = ["tests/recording.rs", "tests/recording_cli.rs", "scripts/test_cli.py", "docs/governance/native-recording-validation.md"]
+
+[[research_decisions]]
+id = "RD-NATIVE-RECORDING"
+finding = "Actual phased native requests connect the existing service to its v2 checker without inventing write outcomes."
+disposition = "adopted"
+source_urls = ["https://github.com/xsparc/quorumlens/blob/f6472e0109d8a385eaabb232ecb8c163e429dd03/src/history.rs", "https://github.com/xsparc/quorumlens/blob/f6472e0109d8a385eaabb232ecb8c163e429dd03/src/service.rs"]
+observed_on = "2026-12-10"
+reviewed_on = "2026-12-10"
+review_due = "2027-01-10"
+decision_ref = "docs/architecture/decisions/0004-native-workload-recording.md"

@@ -60,6 +60,12 @@ their original keys and values.
 
 ## The service
 
+Capture real client observations with
+`quorumlens record --address 127.0.0.1:7401 --workload examples/native-workload.json --output recorded-history.json`,
+then pass the result to `check` or `isolate`. Use the current leader and fresh
+synthetic keys. The [native recording guide](docs/native-recording.md) explains
+concurrent phases, ambiguous writes and the empty-initial-state assumption.
+
 The native `node` command runs a persistent service with fixed node IDs 1, 2, 3.
 It supports `put`, linearizable `get`, `status`, and one-time `init`. Reads use
 a quorum barrier; unavailable quorums return an error. A timed-out write can

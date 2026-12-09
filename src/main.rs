@@ -60,6 +60,16 @@ enum Command {
     },
     /// Check a bounded JSON operation history (exit 0 pass, 1 fail, 2 unknown).
     Check { path: PathBuf },
+    /// Execute an explicit native workload once and save observations, not a verdict.
+    Record {
+        #[arg(long)]
+        address: SocketAddr,
+        #[arg(long)]
+        workload: PathBuf,
+        /// New history file, reserved before any request is sent.
+        #[arg(long)]
+        output: PathBuf,
+    },
     /// Isolate a failing whole-key history as JSON (same exit codes as check).
     Isolate {
         path: PathBuf,
@@ -82,6 +92,59 @@ async fn main() {
 
 async fn run(cli: Cli) -> anyhow::Result<i32> {
     let response = match cli.command {
+        Command::Record {
+            address,
+            workload,
+            output,
+        } => {
+            use quorumlens::recording::{Workload, MAX_WORKLOAD_BYTES};
+            use std::io::{Read, Write};
+            if cfg!(feature = "simulation") {
+                anyhow::bail!("native_recording_required");
+            }
+            quorumlens::network::validate_address(address)?;
+            let metadata = std::fs::symlink_metadata(&workload)?;
+            if !metadata.is_file() || metadata.file_type().is_symlink() {
+                anyhow::bail!("regular_workload_required");
+            }
+            let mut bytes = Vec::new();
+            std::fs::File::open(workload)?
+                .take(MAX_WORKLOAD_BYTES as u64 + 1)
+                .read_to_end(&mut bytes)?;
+            if bytes.len() > MAX_WORKLOAD_BYTES {
+                anyhow::bail!("workload_too_large");
+            }
+            let workload: Workload = serde_json::from_slice(&bytes)?;
+            workload.validate()?;
+            let mut options = std::fs::OpenOptions::new();
+            options.write(true).create_new(true);
+            #[cfg(unix)]
+            {
+                use std::os::unix::fs::OpenOptionsExt;
+                options.mode(0o600);
+            }
+            let mut file = options.open(output)?;
+            let history = quorumlens::recording::record(address, &workload).await?;
+            let mut bytes = serde_json::to_vec(&history)?;
+            bytes.push(b'\n');
+            file.write_all(&bytes)?;
+            file.sync_all()?;
+            let unknown = history
+                .operations
+                .iter()
+                .filter(|op| matches!(op.outcome, quorumlens::history::Outcome::Unknown))
+                .count();
+            let rejected = history
+                .operations
+                .iter()
+                .filter(|op| matches!(op.outcome, quorumlens::history::Outcome::Rejected))
+                .count();
+            println!(
+                "{}",
+                serde_json::json!({"recorded":history.operations.len(),"unknown_writes":unknown,"rejected":rejected,"checked":false})
+            );
+            return Ok(0);
+        }
         Command::Demo { output } => {
             quorumlens::demo::run(&output).await?;
             println!(
