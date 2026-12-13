@@ -168,3 +168,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-08-portfolio-milestones"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/put_results.rs"]
+
+[[work_items]]
+id = "QL-WAL-BOUNDARIES"
+title = "Rehearse every torn apply prefix and interior corruption"
+status = "in-progress"
+requirement_ids = ["REQ-DURABLE-STORAGE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-12-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/storage.rs"]

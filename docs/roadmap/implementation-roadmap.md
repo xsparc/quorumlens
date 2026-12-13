@@ -53,3 +53,10 @@ Design: `docs/architecture/decisions/0003-isolation-export.md`. Evidence: `docs/
 ## Check the previous value returned by a write
 
 Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. See [verification](../../tests/put_results.rs).
+
+## WAL recovery boundary matrix
+
+Exercise every byte cut of the final apply and single-bit changes at every
+byte of an interior append in `tests/storage.rs`. Only incomplete final frames
+may be discarded. Complete corruption must preserve the evidence for diagnosis.
+The tests cover retry and a second reopen without changing the WAL format.

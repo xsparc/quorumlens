@@ -116,3 +116,13 @@ locally; Porcupine and Maelstrom informed the research but are not dependencies.
 Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. Explicit `null` means the key was absent. The checker compares the observed previous value with the candidate state immediately before applying the write. The crash demo records the actual put response. Pending writes stay optional, and version 1 acknowledgement-only histories keep their original interpretation.
 
 Run `quorumlens check history.json` or `quorumlens isolate history.json --output failing.json`. A `put_result` requires a completion boundary and an explicit `previous` member. An ordinary `ok` put still records an acknowledgement only.
+
+## Reproduce a torn write at every frame boundary
+
+Run `cargo test --locked --test storage`. The recovery matrix builds a real
+WAL with a vote, two log entries and two applied states. It truncates the final
+apply at every byte, checks the retained prefix and previous value, retries
+the pending apply, and reopens the store. A separate test flips one bit at
+every byte of a complete interior append. Recovery must reject each damaged
+log without altering its bytes. These are deterministic file mutations on
+temporary storage, not physical power-loss tests.
