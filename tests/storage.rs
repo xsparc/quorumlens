@@ -271,3 +271,93 @@ impl openraft::testing::StoreBuilder<quorumlens::types::TypeConfig, Store, Store
 fn openraft_storage_contract_suite() {
     openraft::testing::Suite::test_all(NativeBuilder).unwrap();
 }
+
+#[tokio::test]
+async fn every_torn_apply_prefix_recovers_the_previous_state_and_accepts_retry() {
+    let original = tempfile::tempdir().unwrap();
+    let mut store = Store::open(original.path()).unwrap();
+    let initial = put(0, "sensor", "before");
+    let update = put(1, "sensor", "after");
+    store.save_vote(&Vote::new_committed(2, 1)).await.unwrap();
+    store
+        .blocking_append(vec![initial.clone(), update.clone()])
+        .await
+        .unwrap();
+    store.apply(vec![initial]).await.unwrap();
+    let boundary = store.wal_bytes().unwrap() as usize;
+    store.apply(vec![update.clone()]).await.unwrap();
+    drop(store);
+    let bytes = std::fs::read(original.path().join("quorumlens.wal")).unwrap();
+    assert!(bytes.len() > boundary + 16);
+    let scratch = tempfile::tempdir().unwrap();
+    let wal = scratch.path().join("quorumlens.wal");
+    for end in boundary..=bytes.len() {
+        std::fs::write(&wal, &bytes[..end]).unwrap();
+        let mut recovered = Store::open(scratch.path()).unwrap();
+        let complete = end == bytes.len();
+        let expected_end = if complete { end } else { boundary };
+        assert_eq!(
+            std::fs::read(&wal).unwrap(),
+            bytes[..expected_end],
+            "cut {end}"
+        );
+        assert_eq!(
+            recovered.read_vote().await.unwrap(),
+            Some(Vote::new_committed(2, 1))
+        );
+        assert_eq!(
+            recovered.get_log_state().await.unwrap().last_log_id,
+            Some(log_id(1))
+        );
+        assert_eq!(
+            recovered.applied_state().await.unwrap().0,
+            Some(log_id(u64::from(complete)))
+        );
+        assert_eq!(
+            recovered.get("sensor").unwrap().as_deref(),
+            Some(if complete { "after" } else { "before" })
+        );
+        if !complete {
+            let response = recovered.apply(vec![update.clone()]).await.unwrap();
+            assert_eq!(response[0].value.as_deref(), Some("before"));
+        }
+        drop(recovered);
+        let mut reopened = Store::open(scratch.path()).unwrap();
+        assert_eq!(reopened.applied_state().await.unwrap().0, Some(log_id(1)));
+        assert_eq!(reopened.get("sensor").unwrap().as_deref(), Some("after"));
+    }
+}
+
+#[tokio::test]
+async fn corruption_at_each_byte_of_a_complete_interior_frame_preserves_evidence() {
+    let original = tempfile::tempdir().unwrap();
+    let mut store = Store::open(original.path()).unwrap();
+    store.save_vote(&Vote::new_committed(1, 1)).await.unwrap();
+    let start = store.wal_bytes().unwrap() as usize;
+    store
+        .blocking_append(vec![put(0, "key", "value")])
+        .await
+        .unwrap();
+    let end = store.wal_bytes().unwrap() as usize;
+    store.apply(vec![put(0, "key", "value")]).await.unwrap();
+    drop(store);
+    let wal = original.path().join("quorumlens.wal");
+    let intact = std::fs::read(&wal).unwrap();
+    assert!(start < end && end < intact.len());
+    for position in start..end {
+        let mut changed = intact.clone();
+        changed[position] ^= 1;
+        std::fs::write(&wal, &changed).unwrap();
+        assert!(Store::open(original.path()).is_err(), "byte {position}");
+        assert_eq!(std::fs::read(&wal).unwrap(), changed);
+    }
+    std::fs::write(&wal, intact).unwrap();
+    assert_eq!(
+        Store::open(original.path())
+            .unwrap()
+            .get("key")
+            .unwrap()
+            .as_deref(),
+        Some("value")
+    );
+}

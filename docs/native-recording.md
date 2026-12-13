@@ -53,3 +53,9 @@ This is a native client for trusted loopback peers. Simulation builds refuse the
 command. No authentication, failure injector, benchmark, physical durability
 claim or replay guarantee is added. See [ADR 0004](architecture/decisions/0004-native-workload-recording.md)
 and [verification evidence](governance/native-recording-validation.md).
+
+A lost write response leaves a pending operation. The checker can consider
+that write applied, but it cannot invent a value that was never submitted.
+The eight-operation round-trip regression records one lost response followed
+by seven reads. An impossible final read still fails after JSON reload, while
+a zero search budget remains inconclusive.

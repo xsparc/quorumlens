@@ -100,3 +100,10 @@ endpoint. A shared logical counter records observed call/response order; unknown
 writes retain no completion boundary. New output is reserved before any request.
 The command saves observations without running the checker or asserting initial
 state. See [ADR 0004](decisions/0004-native-workload-recording.md).
+
+## WAL recovery boundary matrix
+
+Exercise every byte cut of the final apply and single-bit changes at every
+byte of an interior append in `tests/storage.rs`. Only incomplete final frames
+may be discarded. Complete corruption must preserve the evidence for diagnosis.
+The tests cover retry and a second reopen without changing the WAL format.

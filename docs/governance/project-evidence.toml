@@ -200,3 +200,13 @@ observed_on = "2026-12-10"
 reviewed_on = "2026-12-10"
 review_due = "2027-01-10"
 decision_ref = "docs/architecture/decisions/0004-native-workload-recording.md"
+
+[[work_items]]
+id = "QL-WAL-BOUNDARIES"
+title = "Rehearse every torn apply prefix and interior corruption"
+status = "in-progress"
+requirement_ids = ["REQ-DURABLE-STORAGE"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-12-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/storage.rs"]

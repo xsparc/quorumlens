@@ -327,3 +327,47 @@ async fn malformed_success_drains_current_phase_and_stops_future_phases() {
     assert!(second_sent.load(std::sync::atomic::Ordering::SeqCst));
     server.await.unwrap();
 }
+
+#[tokio::test]
+async fn an_unknown_write_cannot_explain_a_different_value_after_round_trip() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let server = tokio::spawn(async move {
+        for i in 0..8 {
+            let (mut stream, _) = listener.accept().await.unwrap();
+            let envelope: Envelope = read_frame(&mut stream).await.unwrap();
+            if i == 0 {
+                assert!(matches!(envelope.request, WireRequest::Put { .. }));
+                continue;
+            }
+            assert!(matches!(envelope.request, WireRequest::Get { .. }));
+            write_frame(
+                &mut stream,
+                &WireResponse::Value {
+                    value: Some(if i == 7 { "never-written" } else { "recorded" }.into()),
+                },
+            )
+            .await
+            .unwrap();
+        }
+    });
+    let mut phases = vec![vec![put("recorded")]];
+    phases.extend(vec![vec![get()]; 7]);
+    let history = record(
+        address,
+        &Workload {
+            schema_version: 1,
+            phases,
+        },
+    )
+    .await
+    .unwrap();
+    server.await.unwrap();
+    let saved = serde_json::to_vec(&history).unwrap();
+    let restored = serde_json::from_slice(&saved).unwrap();
+    assert_eq!(
+        check(&restored, DEFAULT_BUDGET).unwrap().verdict,
+        Verdict::Fail
+    );
+    assert_eq!(check(&restored, 0).unwrap().verdict, Verdict::Unknown);
+}

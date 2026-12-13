@@ -62,3 +62,10 @@ writes, successful previous values and known phase ordering. Recording itself
 does not establish a consistency verdict or initial state. Acceptance and limits
 are in [ADR 0004](../architecture/decisions/0004-native-workload-recording.md),
 with [observed evidence](../governance/native-recording-validation.md).
+
+## WAL recovery boundary matrix
+
+Exercise every byte cut of the final apply and single-bit changes at every
+byte of an interior append in `tests/storage.rs`. Only incomplete final frames
+may be discarded. Complete corruption must preserve the evidence for diagnosis.
+The tests cover retry and a second reopen without changing the WAL format.
