@@ -54,6 +54,15 @@ Design: `docs/architecture/decisions/0003-isolation-export.md`. Evidence: `docs/
 
 Version 2 histories admit a completed put with `{"status":"put_result","previous":"old"}`. See [verification](../../tests/put_results.rs).
 
+## QL004-NATIVE-RECORDING: record native client observations
+
+Execute bounded concurrent phases of explicit put/get actions and save actual
+v2 histories for the existing checker/isolation workflow. Preserve ambiguous
+writes, successful previous values and known phase ordering. Recording itself
+does not establish a consistency verdict or initial state. Acceptance and limits
+are in [ADR 0004](../architecture/decisions/0004-native-workload-recording.md),
+with [observed evidence](../governance/native-recording-validation.md).
+
 ## WAL recovery boundary matrix
 
 Exercise every byte cut of the final apply and single-bit changes at every

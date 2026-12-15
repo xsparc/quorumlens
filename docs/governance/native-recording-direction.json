@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "baseline_commit": "f6472e0109d8a385eaabb232ecb8c163e429dd03",
+  "scanned_at": "2026-12-10",
+  "coverage": ["default branch", "PR and issue history", "roadmap", "service protocol", "v2 checker", "native/simulation verification"],
+  "findings": [{
+    "finding": "The service returns write observations and the checker accepts v2 histories, but there is no user-controlled native workload recorder.",
+    "source_event_date": "2026-12-10",
+    "citations": ["src/service.rs", "src/history.rs", "src/demo.rs", "docs/operations.md"],
+    "confidence": "high",
+    "relevance": "Failure investigation needs actual client observations instead of hand-authored histories.",
+    "direction_alignment": "Connects existing bounded put/get service and independent checker without expanding consensus scope.",
+    "opportunity_or_risk": "Incorrect timeout/completion handling can falsely classify an ambiguous write as absent.",
+    "engineering_cost": "Phased concurrent native client, bounded workload, exclusive history output, protocol and real-cluster regressions.",
+    "disposition": "implement",
+    "roadmap_delta": "QL004-NATIVE-RECORDING before larger compaction or membership work.",
+    "verification_needed": "Actual native observations, previous values, phase ordering, lost replies, no-retry behavior, reserved-output safety, full native/simulation/CI gates."
+  }],
+  "overall_recommendation": "Deliver a bounded native workload-to-history path for fresh synthetic keys.",
+  "evidence_gaps": ["No automatic initial-state discovery, authentication, fault injection or physical durability qualification."]
+}

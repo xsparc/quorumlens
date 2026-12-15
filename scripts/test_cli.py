@@ -179,6 +179,26 @@ def run(binary: Path) -> None:
             if cluster.command(1, "init") != {"kind": "ok"}:
                 raise CheckFailure("cluster_initialization_failed")
             first_leader = cluster.leader()
+            workload = Path(temporary) / "workload.json"
+            recorded = Path(temporary) / "recorded-history.json"
+            workload.write_text(json.dumps({"schema_version": 1, "phases": [
+                [{"op": "put", "key": "recorded-cli", "value": "first"}],
+                [{"op": "put", "key": "recorded-cli", "value": "second"},
+                 {"op": "get", "key": "recorded-cli"}],
+                [{"op": "get", "key": "recorded-cli"}]
+            ]}), encoding="utf-8")
+            result = cluster.command(first_leader, "record", "--workload", str(workload),
+                                     "--output", str(recorded))
+            if result != {"recorded": 4, "unknown_writes": 0, "rejected": 0, "checked": False}:
+                raise CheckFailure("native_workload_recording_failed")
+            checked = subprocess.run([str(binary), "check", str(recorded)],
+                                     capture_output=True, timeout=8, check=False, **hidden_options())
+            if checked.returncode != 0:
+                raise CheckFailure("recorded_native_history_failed_check")
+            operations = json.loads(recorded.read_text(encoding="utf-8"))["operations"]
+            if (operations[1]["outcome"] != {"status": "put_result", "previous": "first"}
+                    or operations[3]["outcome"] != {"status": "ok", "value": "second"}):
+                raise CheckFailure("recorded_native_observations_incorrect")
             cluster.put(first_leader, "before-failover", "retained-one")
             cluster.kill(first_leader)
             second_leader = cluster.leader()
@@ -217,7 +237,7 @@ def main() -> int:
     except (OSError, ValueError):
         print("native_cli: failed (test_environment_error)")
         return 1
-    print("native_cli: passed (leader_kill, full_restart, retained_values, identity_rejection)")
+    print("native_cli: passed (recorded_workload, leader_kill, full_restart, retained_values, identity_rejection)")
     return 0
 
 

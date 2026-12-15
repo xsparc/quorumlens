@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "phases": [
+    [{"op": "put", "key": "recording-example", "value": "first"}],
+    [
+      {"op": "put", "key": "recording-example", "value": "second"},
+      {"op": "get", "key": "recording-example"}
+    ],
+    [{"op": "get", "key": "recording-example"}]
+  ]
+}
