@@ -210,3 +210,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-12-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/storage.rs"]
+
+[[work_items]]
+id = "QL-OVERLAPPING-REPLIES"
+title = "Exhaust previous-value and final read combinations for two concurrent writes"
+status = "in-progress"
+requirement_ids = ["REQ-FAILURE-INVESTIGATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-15-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/put_results.rs"]

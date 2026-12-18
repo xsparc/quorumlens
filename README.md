@@ -132,3 +132,12 @@ the pending apply, and reopens the store. A separate test flips one bit at
 every byte of a complete interior append. Recovery must reject each damaged
 log without altering its bytes. These are deterministic file mutations on
 temporary storage, not physical power-loss tests.
+
+### Check conflicting write replies
+
+Run `cargo test --locked --test put_results` to compare the checker with
+both possible orders of two overlapping writes to an empty key. Of 64
+combinations of previous values and a subsequent read, exactly two are
+consistent. Reversing the serialized operation list must preserve each
+verdict and the exact successful order. This tests the history checker
+independently of network and storage behavior.
