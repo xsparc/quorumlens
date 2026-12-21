@@ -69,3 +69,9 @@ Exercise every byte cut of the final apply and single-bit changes at every
 byte of an interior append in `tests/storage.rs`. Only incomplete final frames
 may be discarded. Complete corruption must preserve the evidence for diagnosis.
 The tests cover retry and a second reopen without changing the WAL format.
+
+## Exact search budgets for converging histories
+
+Count each distinct expanded state once within a check. Concurrent identical
+writes can reach a previously rejected state in another order. Reuse that
+proof at the budget boundary and preserve unknown for unexamined states.

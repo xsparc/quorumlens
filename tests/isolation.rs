@@ -94,3 +94,43 @@ fn validates_input_and_hard_budget() {
     history.operations[1].id = history.operations[0].id;
     assert!(isolate(&history, DEFAULT_BUDGET).is_err());
 }
+
+#[test]
+fn concurrent_identical_writes_need_one_state_per_subset() {
+    for count in 2..=8 {
+        let mut history = fixture();
+        let mut stale = history.operations.pop().unwrap();
+        stale.id = 100;
+        let mut write = history.operations.pop().unwrap();
+        history.operations.clear();
+        for id in 1..=count {
+            write.id = id;
+            history.operations.push(write.clone());
+        }
+        history.operations.push(stale);
+
+        // Each subset determines the map. Only the empty subset has no value.
+        let cost = 1usize << count;
+        let short = isolate(&history, cost - 1).unwrap();
+        assert_eq!(short.original.verdict, Verdict::Unknown);
+        assert_eq!(short.explored_total, cost - 1);
+        assert!(short.isolated_history.is_none());
+
+        let exact = isolate(&history, cost).unwrap();
+        assert_eq!(exact.original.verdict, Verdict::Fail);
+        assert_eq!(exact.explored_total, cost);
+        assert_eq!(exact.isolated_check.unwrap().verdict, Verdict::Fail);
+        assert_eq!(
+            exact.isolated_history.unwrap().operations.len(),
+            count as usize + 1
+        );
+
+        history.operations.last_mut().unwrap().outcome = quorumlens::history::Outcome::Ok {
+            value: Some("v".into()),
+        };
+        let legal = isolate(&history, cost).unwrap();
+        assert_eq!(legal.original.verdict, Verdict::Pass);
+        assert_eq!(legal.original.linearization.last(), Some(&100));
+        assert!(legal.isolated_history.is_none());
+    }
+}
