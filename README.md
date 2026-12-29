@@ -52,7 +52,11 @@ Save the `isolated_history` object as JSON to inspect it with `check`.
 
 Isolation removes unrelated keys while preserving every operation on the selected
 key, including ambiguous writes. It chooses the first proven failing key in
-lexical order and shares one 100,000-state budget across all searches. A null
+lexical order and shares one 100,000-state budget across all searches.
+Revisiting a proven dead state within a search costs no additional state.
+For example, two overlapping acknowledged writes of the same value followed
+by a stale read of an absent key take four states to disprove. With only
+three states available the result remains unknown. A null
 projection means no key was isolated; consult the original verdict and reason.
 This is not operation minimization or a replay. The demo already uses one key,
 so its history is returned unchanged. Use synthetic histories: output contains

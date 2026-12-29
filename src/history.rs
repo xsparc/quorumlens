@@ -155,12 +155,14 @@ impl Search {
         if done & self.required == self.required {
             return true;
         }
-        if self.explored >= self.budget {
-            self.exhausted = true;
-            return false;
-        }
         let memo_key = (done, state.clone());
         if self.dead.contains(&memo_key) {
+            return false;
+        }
+        // A previously disproven state requires no new expansion. Only a
+        // cache miss can exhaust the remaining search budget.
+        if self.explored >= self.budget {
+            self.exhausted = true;
             return false;
         }
         self.explored += 1;

@@ -220,3 +220,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-15-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/put_results.rs"]
+
+[[work_items]]
+id = "QL-EXACT-SEARCH-BUDGET"
+title = "Reuse completed search proofs at the exact state limit"
+status = "in-progress"
+requirement_ids = ["REQ-FAILURE-INVESTIGATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-21-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["tests/isolation.rs", "src/history.rs"]
