@@ -90,3 +90,55 @@ fn overlapping_writes_and_final_read_match_the_two_serial_orders() {
     }
     assert_eq!(accepted, 4);
 }
+
+#[test]
+fn pending_writes_only_consume_budget_when_the_key_can_be_observed() {
+    use quorumlens::history::{check, Action, History, Operation, Outcome, Verdict};
+
+    let mut history = History {
+        schema_version: 2,
+        operations: (0..23)
+            .map(|id| Operation {
+                id,
+                call: 0,
+                completion: None,
+                action: Action::Put {
+                    key: format!("noise{id}"),
+                    value: "old".into(),
+                },
+                outcome: Outcome::Unknown,
+            })
+            .collect(),
+    };
+    history.operations.push(Operation {
+        id: 99,
+        call: 1,
+        completion: Some(2),
+        action: Action::Put {
+            key: "account".into(),
+            value: "new".into(),
+        },
+        outcome: Outcome::PutResult {
+            previous: Some("old".into()),
+        },
+    });
+    let failure = check(&history, 1).unwrap();
+    assert_eq!(failure.verdict, Verdict::Fail);
+    assert_eq!(failure.explored, 1);
+    assert_eq!(check(&history, 0).unwrap().verdict, Verdict::Unknown);
+    history.operations[7].action = Action::Put {
+        key: "account".into(),
+        value: "old".into(),
+    };
+    assert_eq!(check(&history, 2).unwrap().linearization, [7, 99]);
+    history.schema_version = 1;
+    history.operations[23].action = Action::Get {
+        key: "account".into(),
+    };
+    history.operations[23].outcome = Outcome::Ok {
+        value: Some("old".into()),
+    };
+    assert_eq!(check(&history, 2).unwrap().linearization, [7, 99]);
+    history.operations[0].completion = Some(1);
+    assert!(check(&history, 2).is_err());
+}

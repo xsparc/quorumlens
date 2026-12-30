@@ -230,3 +230,13 @@ roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
 approval_ref = "conversation:2026-12-21-portfolio-sweep"
 acceptance_refs = ["docs/architecture/overview.md"]
 evidence_refs = ["tests/isolation.rs", "src/history.rs"]
+
+[[work_items]]
+id = "QL-PENDING-KEYS"
+title = "Preserve bounded search for observable pending writes"
+status = "in-progress"
+requirement_ids = ["REQ-FAILURE-INVESTIGATION"]
+roadmap_refs = ["docs/roadmap/implementation-roadmap.md"]
+approval_ref = "conversation:2026-12-30-portfolio-sweep"
+acceptance_refs = ["docs/architecture/overview.md"]
+evidence_refs = ["src/history.rs", "tests/put_results.rs"]
