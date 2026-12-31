@@ -204,10 +204,26 @@ pub fn check(history: &History, budget: usize) -> Result<CheckResult, String> {
     if budget > DEFAULT_BUDGET {
         return Err("analysis budget exceeds hard limit".into());
     }
+    // A pending write has no response, so it cannot be a predecessor.
+    // On an unobserved key, removing it preserves every required response.
+    // Conversely any reduced witness is legal with those writes left pending.
+    let observed: HashSet<_> = history
+        .operations
+        .iter()
+        .filter_map(|op| match (&op.action, &op.outcome) {
+            (Action::Get { key }, Outcome::Ok { .. })
+            | (Action::Put { key, .. }, Outcome::PutResult { .. }) => Some(key),
+            _ => None,
+        })
+        .collect();
     let ops: Vec<_> = history
         .operations
         .iter()
-        .filter(|op| !matches!(op.outcome, Outcome::Rejected))
+        .filter(|op| match (&op.action, &op.outcome) {
+            (_, Outcome::Rejected) => false,
+            (Action::Put { key, .. }, Outcome::Unknown) => observed.contains(key),
+            _ => true,
+        })
         .collect();
     let required = ops.iter().enumerate().fold(0, |mask, (i, op)| {
         if matches!(op.outcome, Outcome::Ok { .. } | Outcome::PutResult { .. }) {

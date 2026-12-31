@@ -145,3 +145,12 @@ combinations of previous values and a subsequent read, exactly two are
 consistent. Reversing the serialized operation list must preserve each
 verdict and the exact successful order. This tests the history checker
 independently of network and storage behavior.
+
+### Unrelated timeouts in a history
+
+After validating the entire input, the checker leaves a pending write out
+of the search if no successful read or v2 previous-value reply observes
+its key. A timeout has no response edge to later calls. Omitting it keeps
+all required observations intact. This can turn an exhausted search into
+a verdict without raising the budget. A missing ID in the witness does
+not imply that the service aborted that write.
